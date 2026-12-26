@@ -1,22 +1,18 @@
 #!/usr/bin/env python3
-"""خودآزمای ربات بدون تلگرام (نیاز به DB_URI یک پایگاه تست).
+"""خودآزمای ربات بدون تلگرام. به DB_URI یک پایگاه تست نیاز دارد:
 
     DB_URI=postgresql://... python tests/test_bot.py
-
-مسیر کامل ثبت قرارداد ← الحاقیه ← صورت‌وضعیت را از handlerهای واقعی ربات می‌گذراند
-و کوئری‌های مبلغ جاری و مانده مطالبات را بررسی می‌کند.
 """
 
 import importlib.util
 import os
-import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("BOT_TOKEN", "123456:TEST-token")
 os.environ.setdefault("ADMIN_USERNAME", "admin")
 os.environ.setdefault("ADMIN_PASSWORD", "admin123")
 if "DB_URI" not in os.environ:
-    raise SystemExit("DB_URI را به پایگاه تست بدهید (مثلاً postgresql://bot@127.0.0.1:55433/peyman_bot)")
+    raise SystemExit("DB_URI را به پایگاه تست بدهید")
 
 
 class FakeMessage:
@@ -69,14 +65,14 @@ def last_sent():
     return app.bot.sent[-1][1]
 
 
-# ---- ورود ----
+# ورود
 app.ask_username(FakeMessage("ورود به سیستم"))
 feed("admin")
 feed("admin123")
-assert "منوی اصلی" in last_sent() or "ورود موفق" in last_sent()
+assert "وارد شدید" in last_sent(), last_sent()
 assert 42 in app.logged_in
 
-# ---- ثبت قرارداد ----
+# ثبت قرارداد
 app.add_contract_start(FakeMessage("ثبت قرارداد"))
 feed(
     "C-101", "طراحی سازه ساختمان اداری", "PRJ-1", "مشاور", "حین اجرا",
@@ -87,11 +83,11 @@ assert "ثبت شد" in last_sent(), last_sent()
 # اعتبارسنجی: شماره تکراری رد می‌شود
 app.add_contract_start(FakeMessage("ثبت قرارداد"))
 feed("C-101")
-assert "قبلاً ثبت" in last_sent(), last_sent()
+assert "قبلاً ثبت شده" in last_sent(), last_sent()
 app.bot.steps.clear()
 app.on_cancel(FakeMessage("لغو"))
 
-# ---- ثبت الحاقیه ----
+# ثبت الحاقیه
 app.add_appendix_start(FakeMessage("ثبت الحاقیه"))
 feed("C-101", "A-1", "LTR-500", "1405-06-10", "افزایش مبلغ", "250000000", "افزایش متراژ طبقه سوم")
 assert "ثبت شد" in last_sent(), last_sent()
@@ -107,18 +103,18 @@ assert "منفی" in last_sent(), last_sent()
 feed("-100", "اصلاح")
 assert "ثبت شد" in last_sent(), last_sent()
 
-# ---- ثبت صورت‌وضعیت ----
+# ثبت صورت‌وضعیت
 app.add_statement_start(FakeMessage("ثبت صورت‌وضعیت"))
 feed("C-101", "حین اجرا", "1", "1405-07-10", "تیر 1405", "کارکرد اصلی", "300000000", "250000000")
 assert "ثبت شد" in last_sent(), last_sent()
 
 app.add_statement_start(FakeMessage("ثبت صورت‌وضعیت"))
 feed("C-101", "حین اجرا", "1", "3")  # تکراری -> رد، سریال درست 2
-assert "سریال بعدی 2" in last_sent(), last_sent()
+assert "سریال بعدی: 2" in last_sent(), last_sent()
 feed("2", "1405-08-10", "مرداد 1405", "کارکرد اصلی", "200000000", "50000000")
 assert "ثبت شد" in last_sent(), last_sent()
 
-# ---- کوئری‌ها ----
+# کوئری‌ها
 app.show_current_amounts(FakeMessage("مبلغ جاری قراردادها"))
 amounts = last_sent()
 assert "1,000,000,000" in amounts and "جاری: 1,199,999,900" in amounts, amounts
@@ -141,10 +137,10 @@ app.search_contract_start(FakeMessage("جستجوی قرارداد"))
 feed("C-101")
 assert "الحاقیه‌ها (3)" in last_sent() and "صورت‌وضعیت‌ها (2)" in last_sent()
 
-# ---- تمیزکاری ----
+# تمیزکاری
 conn = app.db()
 with conn.cursor() as cur:
     cur.execute("DROP TABLE IF EXISTS statements, appendices, contracts CASCADE")
 conn.commit()
 conn.close()
-print("ok — همه بررسی‌ها پاس شد")
+print("ok: همه بررسی‌ها پاس شد")
