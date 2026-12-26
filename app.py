@@ -17,7 +17,7 @@ from telebot import TeleBot, types
 load_dotenv()
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
-DB_URI = os.environ.get("DB_URI")
+DB_URI = os.environ.get("DB_URI") or os.environ.get("DATABASE_URL")
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 
