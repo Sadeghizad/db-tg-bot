@@ -11,3 +11,6 @@ env/
 *.log
 .DS_Store
 Thumbs.db
+
+# raw screen recording (compressed copy is docs/demo.mp4)
+/demo.mp4

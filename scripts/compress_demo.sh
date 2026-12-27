@@ -1,5 +1,6 @@
 #!/bin/sh
-# ویدیوی خام دمو را کم‌حجم می‌کند: 720p، 12 فریم، بدون صدا.
+# ویدیوی خام دمو را با HEVC/H.265 کم‌حجم می‌کند (کیفیت بالا، حجم کم).
 # استفاده: sh scripts/compress_demo.sh <input.mp4> docs/demo.mp4
 set -e
-ffmpeg -y -i "$1" -vf "scale=-2:720,fps=12" -an -c:v libx264 -preset slow -crf 31 -movflags +faststart "$2"
+ffmpeg -y -i "$1" -vf "fps=30" -c:v libx265 -crf 28 -preset slow -tag:v hvc1 \
+  -c:a aac -b:a 96k -movflags +faststart "$2"
