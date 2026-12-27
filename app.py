@@ -7,8 +7,11 @@
 
 import os
 import re
+import sys
+import threading
 from datetime import datetime
 from functools import wraps
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import psycopg2
 from dotenv import load_dotenv
@@ -749,7 +752,39 @@ def init_db():
     print("جداول بررسی/ایجاد شدند.")
 
 
+# سرور سلامت برای هاست‌های وب (Vercel پورت PORT را می‌خواهد)
+def health_server():
+    port = int(os.environ.get("PORT", "8000"))
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+        def log_message(self, *args):
+            pass
+
+    HTTPServer(("0.0.0.0", port), Handler).serve_forever()
+
+def run_bot():
+    try:
+        bot.polling(non_stop=True)
+    except KeyboardInterrupt:
+        return
+    except Exception as e:
+        # قطعی شبکه یا خطای موقت API تلگرام: ربات باید خودش بالا بیاید
+        print("polling interrupted:", repr(e), flush=True)
+        if e.__class__.__name__ == "ApiTelegramException":
+            raise
+    threading.Event().wait(5)
+    run_bot()
+
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     init_db()
+    threading.Thread(target=health_server, daemon=True).start()
     print("ربات در حال اجراست...")
-    bot.polling(non_stop=True)
+    run_bot()

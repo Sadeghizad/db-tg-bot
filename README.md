@@ -37,11 +37,19 @@ ADMIN_PASSWORD=<رمز>
 ```
 
 ## دیتابیس
-یک PostgreSQL رایگان روی Neon بسازید و connection string را در `DB_URI` بگذارید. هر PostgreSQL دیگری هم کار می‌کند.
+یک دیتابیس `peyman_bot` در PostgreSQL لوکال بسازید و connection string را در `DB_URI` بگذارید:
+
+```sql
+CREATE DATABASE peyman_bot;
+```
+
+```
+DB_URI=postgresql://postgres:password@localhost:5432/peyman_bot
+```
 
 تست محلی:
 ```bash
-DB_URI=postgresql://user@localhost:5432/test_db python tests/test_bot.py
+DB_URI=postgresql://postgres:password@localhost:5432/peyman_bot python tests/test_bot.py
 ```
 
 ## گیت
